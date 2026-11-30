@@ -1,3 +1,21 @@
+# kp-mmseqs2 (HarrierCluster)
+
+`kp-mmseqs2` (`0.1.0rc1`, suite `Kairyu-Prot`, codename `HarrierCluster`, shared across Protein and DNA translated/nucleotide search) is a portable Apple Silicon ARM64 NEON, Linux ARM64, and Linux x86_64 packaging of upstream `soedinglab/MMseqs2` (`20-ae60e`, MIT License) with:
+
+- Out-of-the-box Apple Silicon ARM64 NEON (`-DHAVE_ARM8=1 -DNATIVE_ARCH=0`) and macOS Apple Clang OpenMP (`libomp`) auto-detection in `src/CMakeLists.txt` (fixing upstream `LINK_FLAGS` `-Xpreprocessor -fopenmp` rejection on Apple Clang).
+- RAM-aware `kp-mmseqs2` CLI wrapper (`--doctor`, `--memory-budget <SIZE|auto>`) that auto-detects host or Linux cgroup RAM, maps cleanly to MMseqs2's `--split-memory-limit` and safe `--threads`, and enables `--remove-tmp-files 1` on `easy-*` workflows so 8 to 16 GiB laptops avoid OOM kills and leftover scratch bloat while maintaining 0-diff parity against stock `mmseqs`.
+
+## Quick start
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHAVE_ARM8=1 -DNATIVE_ARCH=0
+cmake --build build -j4
+./dist/kp-mmseqs2 --doctor
+./dist/kp-mmseqs2 --memory-budget 4G easy-search query.faa target.faa aln.m8 tmp
+```
+
+---
+
 # MMseqs2: ultra fast and sensitive sequence search and clustering suite
 MMseqs2 (Many-against-Many sequence searching) is a software suite to search and cluster huge protein and nucleotide sequence sets. MMseqs2 is free and open source software implemented in C++ for Linux, MacOS, and (as beta version, via cygwin) Windows. The software is designed to run on multiple cores and servers and exhibits very good scalability. MMseqs2 can run 10000 times faster than BLAST. At 100 times its speed it achieves almost the same sensitivity. It can perform profile searches with the same sensitivity as PSI-BLAST at over 400 times its speed.
 

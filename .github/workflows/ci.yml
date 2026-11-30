@@ -1,0 +1,59 @@
+name: kp-mmseqs2 CI
+
+on:
+  push:
+    branches: [main, "release/*"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build and Parity Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04-arm, ubuntu-24.04]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install native build dependencies (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev libbz2-dev xxd gawk python3
+
+      - name: Install native build dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja libomp
+
+      - name: Ensure Rust toolchain (>= 1.68) for bundled block-aligner
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build kp-mmseqs2 natively with portable SIMD flags
+        run: |
+          uname -a
+          ARCH_FLAG="-DHAVE_SSE4_1=1"
+          if [ "$(uname -m)" = "arm64" ] || [ "$(uname -m)" = "aarch64" ]; then
+            ARCH_FLAG="-DHAVE_ARM8=1"
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "$ARCH_FLAG" -DNATIVE_ARCH=0
+          cmake --build build -j4
+          mkdir -p .ci-dist
+          cp build/src/mmseqs .ci-dist/mmseqs
+          cp util/kp-mmseqs2 .ci-dist/kp-mmseqs2
+          chmod +x .ci-dist/mmseqs .ci-dist/kp-mmseqs2
+          rm -rf build
+          ./.ci-dist/kp-mmseqs2 --doctor
+          ./.ci-dist/kp-mmseqs2 --version
+
+      - name: Run 4-workflow parity and memory-budget tests
+        run: |
+          python3 tests/ci_kp_mmseqs2_parity.py \
+            --dist-dir "$(pwd)/.ci-dist" \
+            --threads 2

@@ -102,7 +102,7 @@ public:
     // Wrap posix_madvise with errno-aware logging. Returns posix_madvise's
     // return value (errno-valued, 0 on success). Severity is WARNING for
     // benign cases (advisory SEQUENTIAL hint failures, or EINVAL on
-    // WILLNEED — typically tail-page alignment on large-page kernels or
+    // WILLNEED -- typically tail-page alignment on large-page kernels or
     // VMA types that reject the advice) and ERROR for real failures
     // (EIO/EBADF/ENOMEM on WILLNEED). A no-op when len == 0 or
     // HAVE_POSIX_MADVISE is undefined. `context` annotates the log line.
